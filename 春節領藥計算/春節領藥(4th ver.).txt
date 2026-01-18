@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>2026 慢連箋領藥試算</title>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: #f4f7f6; padding: 20px; line-height: 1.6; }
+        .container { max-width: 650px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #2c3e50; }
+        .tab-container { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; padding: 12px; cursor: pointer; border: 1px solid #ddd; background: #eee; border-radius: 8px; text-align: center; font-weight: bold; }
+        .tab.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #333; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        button { background: #333; color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 18px; margin-top: 10px; }
+        
+        .result-box { margin-top: 20px; padding: 20px; border-radius: 10px; display: none; line-height: 1.8; color: #fff; }
+        .success { background-color: #28a745; border: 2px solid #1e7e34; } /* 符合春節：綠色 */
+        .normal { background-color: #fd7e14; border: 2px solid #d96d00; }  /* 一般：橘色 */
+        
+        .date-highlight { font-size: 1.3em; font-weight: bold; text-decoration: underline; }
+        small { color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>2026 慢連箋春節領藥試算</h2>
+
+    <div class="tab-container">
+        <div class="tab active" id="tab-two" onclick="switchMode('two')">兩次處方箋</div>
+        <div class="tab" id="tab-three" onclick="switchMode('three')">三次處方箋</div>
+    </div>
+
+    <div class="input-group">
+        <label>1. 第一次就醫日：</label>
+        <input type="date" id="clinicDate" value="2025-12-26" onchange="updateDateLimit()">
+    </div>
+
+    <div class="input-group">
+        <label>2. 處方箋天數：</label>
+        <input type="number" id="days" value="28" onchange="updateDateLimit()">
+    </div>
+
+    <div id="secondGroup" class="input-group" style="display:none;">
+        <label>3. 第二次實際領藥日：</label>
+        <input type="date" id="secondDate">
+        <small id="limitHint">請先輸入上方資訊</small>
+    </div>
+
+    <button onclick="calculate()">立即計算</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    let mode = 'two';
+    const CNY_START = new Date('2026-02-14');
+    const CNY_END = new Date('2026-02-22');
+    const EARLY_RELEASE = "2026-01-31";
+
+    // 更新第二次領藥日的最小限制：第一次用罄前 10 日
+    function updateDateLimit() {
+        const clinic = new Date(document.getElementById('clinicDate').value);
+        const days = parseInt(document.getElementById('days').value);
+        
+        if (!isNaN(clinic.getTime()) && !isNaN(days)) {
+            let firstEnd = new Date(clinic);
+            firstEnd.setDate(clinic.getDate() + days); // 第一期用罄日
+            
+            // 計算起領日：用罄日前 10 天
+            let secondMinDate = new Date(firstEnd);
+            secondMinDate.setDate(firstEnd.getDate() - 10);
+            
+            const minStr = secondMinDate.toISOString().split('T')[0];
+            const secondInput = document.getElementById('secondDate');
+            secondInput.min = minStr; // 限制最早日期
+            
+            document.getElementById('limitHint').innerText = `第二次最早領藥日：${minStr}`;
+            
+            if (secondInput.value && secondInput.value < minStr) {
+                secondInput.value = minStr;
+            }
+        }
+    }
+
+    function switchMode(m) {
+        mode = m;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + m).classList.add('active');
+        document.getElementById('secondGroup').style.display = m === 'three' ? 'block' : 'none';
+        document.getElementById('result').style.display = 'none';
+        updateDateLimit();
+    }
+
+    function formatDate(d) { return d.toISOString().split('T')[0]; }
+
+    function calculate() {
+        const clinic = new Date(document.getElementById('clinicDate').value);
+        const days = parseInt(document.getElementById('days').value);
+        const res = document.getElementById('result');
+
+        if (isNaN(clinic.getTime())) return alert("請選擇日期");
+
+        let firstEnd = new Date(clinic);
+        firstEnd.setDate(clinic.getDate() + days);
+
+        let finalEnd; 
+        let stageLabel = "";
+
+        if (mode === 'two') {
+            finalEnd = firstEnd;
+            stageLabel = "第二次";
+        } else {
+            const secondPickup = new Date(document.getElementById('secondDate').value);
+            if (isNaN(secondPickup.getTime())) return alert("請輸入第二次領藥日期");
+            
+            // 接續吃邏輯：若領藥日早於第一期用罄日，以用罄日當天開始吃第二份藥
+            let secondStart = (secondPickup < firstEnd) ? firstEnd : secondPickup;
+            finalEnd = new Date(secondStart);
+            finalEnd.setDate(secondStart.getDate() + days);
+            stageLabel = "第三次";
+        }
+
+        const isHoliday = (finalEnd >= CNY_START && finalEnd <= CNY_END);
+        res.style.display = 'block';
+
+        if (isHoliday) {
+            res.className = "result-box success";
+            res.innerHTML = `
+                <strong>【符合春節提前領藥資格】</strong><br>
+                藥物吃完日期：${formatDate(finalEnd)}<br>
+                ${stageLabel}最早可領藥日期為：<br>
+                <span class="date-highlight">${EARLY_RELEASE}</span>
+            `;
+        } else {
+            const normalDate = new Date(finalEnd);
+            normalDate.setDate(finalEnd.getDate() - 10);
+            res.className = "result-box normal";
+            res.innerHTML = `
+                <strong>【一般常規領藥時間】</strong><br>
+                藥物吃完日期：${formatDate(finalEnd)}<br>
+                ${stageLabel}最早可領藥日期為：<br>
+                <span class="date-highlight">${formatDate(normalDate)}</span>
+            `;
+        }
+    }
+
+    updateDateLimit();
+</script>
+</body>
+</html>

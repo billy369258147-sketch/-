@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>2026 慢連箋領藥精算器</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #16a34a;
+            --warning-color: #ea580c;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            color: var(--primary-color);
+            letter-spacing: 1px;
+        }
+
+        .tab-group {
+            display: flex;
+            background: #f1f5f9;
+            padding: 5px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            color: #64748b;
+        }
+
+        .tab.active {
+            background: white;
+            color: var(--primary-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        button#calc-btn {
+            width: 100%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        button#calc-btn:hover {
+            opacity: 0.9;
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 16px;
+            display: none;
+            animation: slideUp 0.4s ease-out;
+            color: white;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .success { background: var(--success-color); }
+        .normal { background: var(--warning-color); }
+
+        .res-label { font-size: 14px; opacity: 0.9; margin-bottom: 4px; }
+        .res-value { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+        .divider { height: 1px; background: rgba(255,255,255,0.2); margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>2026 慢連箋試算系統</h2>
+
+    <div class="tab-group">
+        <button class="tab active" id="btn-two" onclick="switchMode('two')">兩次箋</button>
+        <button class="tab" id="btn-three" onclick="switchMode('three')">三次箋</button>
+    </div>
+
+    <div class="input-group">
+        <label>1. 第一次就醫日</label>
+        <input type="date" id="clinicDate" onchange="updateDateLimit()">
+    </div>
+
+    <div class="input-group">
+        <label>2. 處方箋天數</label>
+        <input type="number" id="days" value="28" onchange="updateDateLimit()">
+    </div>
+
+    <div id="thirdParam" class="input-group" style="display:none;">
+        <label>3. 第二次實際領藥日</label>
+        <input type="date" id="secondDate">
+        <span id="limitHint" class="hint">請先選擇就醫日期</span>
+    </div>
+
+    <button id="calc-btn" onclick="calculate()">立即計算</button>
+
+    <div id="result" class="result-box"></div>
+</div>
+
+<script>
+    let mode = 'two';
+    const CNY_START = new Date('2026-02-14');
+    const CNY_END = new Date('2026-02-22');
+    const EARLY_RELEASE = "2026-01-31";
+
+    function updateDateLimit() {
+        const clinicVal = document.getElementById('clinicDate').value;
+        const days = parseInt(document.getElementById('days').value);
+        
+        if (clinicVal && !isNaN(days)) {
+            const clinic = new Date(clinicVal);
+            let firstEnd = new Date(clinic);
+            firstEnd.setDate(clinic.getDate() + days);
+            
+            let secondMinDate = new Date(firstEnd);
+            secondMinDate.setDate(firstEnd.getDate() - 10);
+            
+            const minStr = secondMinDate.toISOString().split('T')[0];
+            const secondInput = document.getElementById('secondDate');
+            secondInput.min = minStr;
+            
+            // 計算第二次領藥區間 (最早日 ~ 最早日+10)
+            let secondMaxDate = new Date(secondMinDate);
+            secondMaxDate.setDate(secondMinDate.getDate() + 10);
+            const maxStr = secondMaxDate.toISOString().split('T')[0];
+
+            document.getElementById('limitHint').innerText = 
+                `第二次領藥區間：${minStr} 至 ${maxStr}`;
+            
+            if (secondInput.value && secondInput.value < minStr) {
+                secondInput.value = minStr;
+            }
+        }
+    }
+
+    function switchMode(m) {
+        mode = m;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('btn-' + m).classList.add('active');
+        document.getElementById('thirdParam').style.display = m === 'three' ? 'block' : 'none';
+        document.getElementById('result').style.display = 'none';
+        updateDateLimit();
+    }
+
+    function formatDate(d) { return d.toISOString().split('T')[0]; }
+
+    function calculate() {
+        const clinicVal = document.getElementById('clinicDate').value;
+        const days = parseInt(document.getElementById('days').value);
+        const res = document.getElementById('result');
+
+        if (!clinicVal) return alert("請輸入第一次就醫日期");
+        const clinic = new Date(clinicVal);
+
+        let firstEnd = new Date(clinic);
+        firstEnd.setDate(clinic.getDate() + days);
+
+        let finalEnd; 
+        let stageLabel = mode === 'two' ? "第二次" : "第三次";
+
+        if (mode === 'two') {
+            finalEnd = firstEnd;
+        } else {
+            const secondVal = document.getElementById('secondDate').value;
+            if (!secondVal) return alert("請輸入第二次實際領藥日期");
+            const secondPickup = new Date(secondVal);
+            
+            let secondStart = (secondPickup < firstEnd) ? firstEnd : secondPickup;
+            finalEnd = new Date(secondStart);
+            finalEnd.setDate(secondStart.getDate() + days);
+        }
+
+        const isHoliday = (finalEnd >= CNY_START && finalEnd <= CNY_END);
+        res.style.display = 'block';
+
+        if (isHoliday) {
+            res.className = "result-box success";
+            res.innerHTML = `
+                <div class="res-label">藥物預計用罄日</div>
+                <div class="res-value">${formatDate(finalEnd)}</div>
+                <div class="divider"></div>
+                <div class="res-label">⭐ 判定結果：符合春節放寬規定</div>
+                <div class="res-label">${stageLabel}可領藥區間：</div>
+                <div class="res-value">${EARLY_RELEASE} 至 2026-02-14</div>
+            `;
+        } else {
+            const normalStart = new Date(finalEnd);
+            normalStart.setDate(finalEnd.getDate() - 10);
+            res.className = "result-box normal";
+            res.innerHTML = `
+                <div class="res-label">藥物預計用罄日</div>
+                <div class="res-value">${formatDate(finalEnd)}</div>
+                <div class="divider"></div>
+                <div class="res-label">📅 判定結果：一般常規領藥</div>
+                <div class="res-label">${stageLabel}可領藥區間：</div>
+                <div class="res-value">${formatDate(normalStart)} 至 ${formatDate(finalEnd)}</div>
+            `;
+        }
+    }
+</script>
+</body>
+</html>

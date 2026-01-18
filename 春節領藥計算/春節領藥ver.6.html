@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 慢連箋領藥精算器</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #16a34a;
+            --warning-color: #ea580c;
+            --danger-color: #dc2626;
+            --info-color: #0891b2;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            color: var(--primary-color);
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-row > div.date-field {
+            flex: 0 0 180px;
+        }
+
+        .input-row > div.number-field {
+            flex: 0 0 100px;
+        }
+
+        .input-row > div.radio-field {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #475569;
+        }
+
+        input[type="date"],
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        input[type="date"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+            padding: 12px 0;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary-color);
+        }
+
+        .radio-option label {
+            margin: 0;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        /* 併排容器 */
+        .pickup-row {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 20px;
+            align-items: start;
+            margin-bottom: 20px;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pickup-input {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .pickup-input:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .pickup-input label {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #334155;
+        }
+
+        .info-box {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary-color);
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-box .info-label {
+            font-size: 16px;
+            color: #64748b;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .info-box .info-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1.6;
+        }
+
+        .info-box.holiday {
+            border-left-color: var(--success-color);
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+
+        .info-box.holiday .info-value {
+            color: var(--success-color);
+        }
+
+        .info-box.normal {
+            border-left-color: var(--warning-color);
+            background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+        }
+
+        .info-box.normal .info-value {
+            color: var(--warning-color);
+        }
+
+        .info-box.expired {
+            border-left-color: var(--danger-color);
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+
+        .info-box.expired .info-value {
+            color: var(--danger-color);
+        }
+
+        .info-box.revisit {
+            border-left-color: var(--info-color);
+            background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+            margin-top: 10px;
+        }
+
+        .info-box.revisit .info-value {
+            color: var(--info-color);
+        }
+
+        .expiry-info {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-top: 30px;
+            font-size: 14px;
+            color: #64748b;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+        }
+
+        .expiry-info strong {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .section-divider {
+            height: 2px;
+            background: linear-gradient(to right, transparent, #e2e8f0, transparent);
+            margin: 30px 0;
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h2 {
+                font-size: 22px;
+            }
+
+            .pickup-row {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .input-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .input-row > div.date-field,
+            .input-row > div.number-field,
+            .input-row > div.radio-field {
+                flex: 1 1 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏥 2026 慢連箋試算系統</h2>
+
+    <div class="input-group">
+        <div class="input-row">
+            <div class="date-field">
+                <label>第一次就醫日</label>
+                <input type="date" id="clinicDate" onchange="updateCalculations()">
+            </div>
+            <div class="number-field">
+                <label>處方天數</label>
+                <input type="number" id="days" value="28" min="1" max="90" onchange="updateCalculations()">
+            </div>
+            <div class="radio-field">
+                <label>處方箋類型</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="radio-two" name="prescType" value="two" checked onchange="switchMode()">
+                        <label for="radio-two">兩次箋</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="radio-three" name="prescType" value="three" onchange="switchMode()">
+                        <label for="radio-three">三次箋</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div id="secondPickupRow" class="pickup-row" style="display:none;">
+        <div class="pickup-input">
+            <label>💊 第二次實際領藥日</label>
+            <input type="date" id="secondDate" onchange="updateThirdCalculations()">
+            <span id="limitHint2" class="hint">請先選擇就醫日期</span>
+        </div>
+        <div id="secondRangeInfo" class="info-box">
+            <div class="info-label">💡 第二次領藥資訊</div>
+            <div class="info-value" id="secondRangeText">-</div>
+        </div>
+    </div>
+
+    <div id="thirdPickupRow" class="pickup-row" style="display:none;">
+        <div class="pickup-input">
+            <label>💊 第三次實際領藥日</label>
+            <input type="date" id="thirdDate" onchange="updateRevisitCalculations()">
+            <span id="limitHint3" class="hint">請先選擇第二次領藥日期</span>
+        </div>
+        <div id="thirdRangeInfo" class="info-box">
+            <div class="info-label">💡 第三次領藥資訊</div>
+            <div class="info-value" id="thirdRangeText">-</div>
+        </div>
+    </div>
+
+    <div id="revisitInfo" class="info-box revisit" style="display:none;">
+        <div class="info-label">🏥 下次回診資訊</div>
+        <div class="info-value" id="revisitText">-</div>
+    </div>
+
+    <div id="expiryInfo" class="expiry-info" style="display:none;">
+        📋 處方箋有效期限：<strong id="expiryDate">-</strong>
+    </div>
+</div>
+
+<script>
+    const CNY_START = new Date('2026-02-14');
+    const CNY_END = new Date('2026-02-22');
+    const EARLY_START_STR = "2026-01-31";
+    const EARLY_START_DATE = new Date(EARLY_START_STR);
+
+    function formatDate(d) { 
+        return d.toISOString().split('T')[0]; 
+    }
+
+    function getMode() {
+        return document.querySelector('input[name="prescType"]:checked').value;
+    }
+
+    function calculateExpiryDate(clinicDate, days, mode) {
+        const multiplier = mode === 'two' ? 2 : 3;
+        const totalDays = days * multiplier;
+        
+        const expiry = new Date(clinicDate);
+        expiry.setDate(expiry.getDate() + totalDays);
+        return expiry;
+    }
+
+    function switchMode() {
+        const mode = getMode();
+        document.getElementById('secondPickupRow').style.display = 'none';
+        document.getElementById('thirdPickupRow').style.display = 'none';
+        document.getElementById('revisitInfo').style.display = 'none';
+        document.getElementById('expiryInfo').style.display = 'none';
+        document.getElementById('secondDate').value = '';
+        document.getElementById('thirdDate').value = '';
+        updateCalculations();
+    }
+
+    function updateCalculations() {
+        const mode = getMode();
+        const clinicVal = document.getElementById('clinicDate').value;
+        const days = parseInt(document.getElementById('days').value);
+
+        if (!clinicVal || isNaN(days) || days < 1) {
+            return;
+        }
+
+        const clinic = new Date(clinicVal);
+        let firstEnd = new Date(clinic);
+        firstEnd.setDate(clinic.getDate() + days);
+
+        const expiryDate = calculateExpiryDate(clinic, days, mode);
+        document.getElementById('expiryDate').innerText = formatDate(expiryDate);
+        document.getElementById('expiryInfo').style.display = 'block';
+
+        const isSecondHoliday = (firstEnd >= CNY_START && firstEnd <= CNY_END);
+
+        // 修改：若符合春節規定，日期限制放寬至 2026-01-31
+        let secondEarliestDate = new Date(firstEnd);
+        secondEarliestDate.setDate(firstEnd.getDate() - 10);
+        
+        if (isSecondHoliday) {
+            secondEarliestDate = (EARLY_START_DATE < secondEarliestDate) ? EARLY_START_DATE : secondEarliestDate;
+        }
+
+        const secondInput = document.getElementById('secondDate');
+        secondInput.min = formatDate(secondEarliestDate);
+        secondInput.max = formatDate(expiryDate);
+
+        let secondMinRange = new Date(firstEnd);
+        secondMinRange.setDate(firstEnd.getDate() - 10);
+        let secondMaxRange = new Date(secondMinRange);
+        secondMaxRange.setDate(secondMinRange.getDate() + 10);
+        
+        let actualSecondMaxDate = (secondMaxRange > expiryDate) ? new Date(expiryDate) : new Date(secondMaxRange);
+
+        document.getElementById('limitHint2').innerText = 
+            `建議領藥區間：${formatDate(secondMinRange)} 至 ${formatDate(actualSecondMaxDate)}`;
+
+        const secondInfoBox = document.getElementById('secondRangeInfo');
+        const secondInfoText = document.getElementById('secondRangeText');
+        
+        if (secondMinRange > expiryDate) {
+            secondInfoBox.className = 'info-box expired';
+            secondInfoText.innerHTML = `
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">❌ 超過處方箋有效期限</div>
+                <div style="font-size: 15px;">無法領藥（餘藥日不足10天）</div>
+            `;
+        } else if (isSecondHoliday) {
+            const holidayEndDate = firstEnd < actualSecondMaxDate ? firstEnd : actualSecondMaxDate;
+            secondInfoBox.className = 'info-box holiday';
+            secondInfoText.innerHTML = `
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">⭐ 符合春節放寬規定</div>
+                <div style="font-size: 15px;">可領藥區間：${EARLY_START_STR} 至 ${formatDate(holidayEndDate)}</div>
+            `;
+        } else {
+            secondInfoBox.className = 'info-box normal';
+            secondInfoText.innerHTML = `
+                <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">📅 一般常規領藥</div>
+                <div style="font-size: 15px;">可領藥區間：${formatDate(secondMinRange)} 至 ${formatDate(actualSecondMaxDate)}</div>
+            `;
+        }
+        
+        document.getElementById('secondPickupRow').style.display = 'grid';
+        if (mode === 'three') {
+            document.getElementById('thirdPickupRow').style.display = 'none';
+            document.getElementById('revisitInfo').style.display = 'none';
+        }
+    }
+
+    function updateThirdCalculations() {
+        const clinicVal = document.getElementById('clinicDate').value;
+        const days = parseInt(document.getElementById('days').value);
+        const secondVal = document.getElementById('secondDate').value;
+        const mode = getMode();
+
+        if (!secondVal) {
+            document.getElementById('thirdPickupRow').style.display = 'none';
+            document.getElementById('revisitInfo').style.display = 'none';
+            return;
+        }
+
+        const clinic = new Date(clinicVal);
+        const secondPickup = new Date(secondVal);
+        let firstEnd = new Date(clinic);
+        firstEnd.setDate(clinic.getDate() + days);
+
+        // 防呆判定基準日
+        const isSecondHoliday = (firstEnd >= CNY_START && firstEnd <= CNY_END);
+        let secondEarliestLimit = new Date(firstEnd);
+        secondEarliestLimit.setDate(firstEnd.getDate() - 10);
+        if (isSecondHoliday) {
+            secondEarliestLimit = (EARLY_START_DATE < secondEarliestLimit) ? EARLY_START_DATE : secondEarliestLimit;
+        }
+
+        if (secondPickup < secondEarliestLimit) {
+            alert(`第二次領藥日不能早於 ${formatDate(secondEarliestLimit)}！`);
+            document.getElementById('secondDate').value = '';
+            return;
+        }
+
+        if (mode === 'three') {
+            let secondStart = (secondPickup < firstEnd) ? firstEnd : secondPickup;
+            let secondEnd = new Date(secondStart);
+            secondEnd.setDate(secondStart.getDate() + days);
+
+            const expiryDate = calculateExpiryDate(clinic, days, 'three');
+            const isThirdHoliday = (secondEnd >= CNY_START && secondEnd <= CNY_END);
+
+            let thirdMinDate = new Date(secondEnd);
+            thirdMinDate.setDate(secondEnd.getDate() - 10);
+            
+            // 修改：若符合春節規定，日期限制放寬至 2026-01-31
+            if (isThirdHoliday) {
+                thirdMinDate = (EARLY_START_DATE < thirdMinDate) ? EARLY_START_DATE : thirdMinDate;
+            }
+
+            const thirdInput = document.getElementById('thirdDate');
+            thirdInput.min = formatDate(thirdMinDate);
+            thirdInput.max = formatDate(expiryDate);
+
+            let thirdMinRange = new Date(secondEnd);
+            thirdMinRange.setDate(secondEnd.getDate() - 10);
+            let thirdMaxRange = new Date(secondEnd);
+            let actualThirdMaxDate = (thirdMaxRange > expiryDate) ? new Date(expiryDate) : new Date(thirdMaxRange);
+
+            document.getElementById('limitHint3').innerText = 
+                `建議領藥區間：${formatDate(thirdMinRange)} 至 ${formatDate(actualThirdMaxDate)}`;
+
+            const thirdInfoBox = document.getElementById('thirdRangeInfo');
+            const thirdInfoText = document.getElementById('thirdRangeText');
+            
+            if (thirdMinRange > expiryDate) {
+                thirdInfoBox.className = 'info-box expired';
+                thirdInfoText.innerHTML = `
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">❌ 超過處方箋有效期限</div>
+                    <div style="font-size: 15px;">無法領藥（餘藥日不足10天）</div>
+                `;
+            } else if (isThirdHoliday) {
+                thirdInfoBox.className = 'info-box holiday';
+                thirdInfoText.innerHTML = `
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">⭐ 符合春節放寬規定</div>
+                    <div style="font-size: 15px;">可領藥區間：${EARLY_START_STR} 至 ${formatDate(actualThirdMaxDate)}</div>
+                `;
+            } else {
+                thirdInfoBox.className = 'info-box normal';
+                thirdInfoText.innerHTML = `
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">📅 一般常規領藥</div>
+                    <div style="font-size: 15px;">可領藥區間：${formatDate(thirdMinRange)} 至 ${formatDate(actualThirdMaxDate)}</div>
+                `;
+            }
+            
+            document.getElementById('thirdPickupRow').style.display = 'grid';
+            document.getElementById('revisitInfo').style.display = 'none';
+        } else {
+            calculateRevisitForTwoTimes(clinic, secondPickup, days);
+        }
+    }
+
+    function calculateRevisitForTwoTimes(clinicDate, secondPickupDate, days) {
+        let firstEnd = new Date(clinicDate);
+        firstEnd.setDate(clinicDate.getDate() + days);
+        let secondStart = (secondPickupDate < firstEnd) ? firstEnd : secondPickupDate;
+        let secondEnd = new Date(secondStart);
+        secondEnd.setDate(secondStart.getDate() + days);
+        
+        let totalEnd = new Date(clinicDate);
+        totalEnd.setDate(clinicDate.getDate() + days * 2);
+        if (secondPickupDate > firstEnd) {
+            totalEnd = new Date(secondEnd);
+        }
+        
+        let revisitMinDate = new Date(totalEnd);
+        revisitMinDate.setDate(totalEnd.getDate() - 10);
+        
+        const revisitInfoBox = document.getElementById('revisitInfo');
+        const revisitText = document.getElementById('revisitText');
+        revisitInfoBox.className = 'info-box revisit';
+        revisitText.innerHTML = `
+            <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">🏥 可回診日期</div>
+            <div style="font-size: 15px;">最早回診日：${formatDate(revisitMinDate)}</div>
+            <div style="font-size: 13px; opacity: 0.8; margin-top: 4px;">（總藥量餘藥日少於10天即可回診）</div>
+        `;
+        revisitInfoBox.style.display = 'block';
+    }
+
+    function updateRevisitCalculations() {
+        const clinicVal = document.getElementById('clinicDate').value;
+        const days = parseInt(document.getElementById('days').value);
+        const secondVal = document.getElementById('secondDate').value;
+        const thirdVal = document.getElementById('thirdDate').value;
+
+        if (!thirdVal) {
+            document.getElementById('revisitInfo').style.display = 'none';
+            return;
+        }
+
+        const clinic = new Date(clinicVal);
+        const secondPickup = new Date(secondVal);
+        const thirdPickup = new Date(thirdVal);
+        
+        let firstEnd = new Date(clinic);
+        firstEnd.setDate(clinic.getDate() + days);
+        let secondStart = (secondPickup < firstEnd) ? firstEnd : secondPickup;
+        let secondEnd = new Date(secondStart);
+        secondEnd.setDate(secondStart.getDate() + days);
+        
+        // 防呆判定基準日
+        const isThirdHoliday = (secondEnd >= CNY_START && secondEnd <= CNY_END);
+        let thirdEarliestLimit = new Date(secondEnd);
+        thirdEarliestLimit.setDate(secondEnd.getDate() - 10);
+        if (isThirdHoliday) {
+            thirdEarliestLimit = (EARLY_START_DATE < thirdEarliestLimit) ? EARLY_START_DATE : thirdEarliestLimit;
+        }
+        
+        if (thirdPickup < thirdEarliestLimit) {
+            alert(`第三次領藥日不能早於 ${formatDate(thirdEarliestLimit)}！`);
+            document.getElementById('thirdDate').value = '';
+            return;
+        }
+        
+        let thirdStart = (thirdPickup < secondEnd) ? secondEnd : thirdPickup;
+        let thirdEnd = new Date(thirdStart);
+        thirdEnd.setDate(thirdStart.getDate() + days);
+        
+        let totalEnd = new Date(clinic);
+        totalEnd.setDate(clinic.getDate() + days * 3);
+        
+        if (thirdPickup > secondEnd) {
+            totalEnd = new Date(thirdEnd);
+        } else if (secondPickup > firstEnd) {
+            let delay = Math.ceil((secondPickup - firstEnd) / (1000 * 60 * 60 * 24));
+            totalEnd.setDate(totalEnd.getDate() + delay);
+        }
+        
+        let revisitMinDate = new Date(totalEnd);
+        revisitMinDate.setDate(totalEnd.getDate() - 10);
+        
+        const revisitInfoBox = document.getElementById('revisitInfo');
+        const revisitText = document.getElementById('revisitText');
+        revisitInfoBox.className = 'info-box revisit';
+        revisitText.innerHTML = `
+            <div style="font-size: 14px; opacity: 0.9; margin-bottom: 6px;">🏥 可回診日期</div>
+            <div style="font-size: 15px;">最早回診日：${formatDate(revisitMinDate)}</div>
+            <div style="font-size: 13px; opacity: 0.8; margin-top: 4px;">（總藥量餘藥日少於10天即可回診）</div>
+        `;
+        revisitInfoBox.style.display = 'block';
+    }
+</script>
+</body>
+</html>
